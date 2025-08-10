@@ -43,7 +43,8 @@ def parse_arguments():
     parser.add_argument("--storage-mode", choices=["csv", "mongodb"], default="csv", help="Storage mode: 'csv' or 'mongodb'")
     parser.add_argument("--scopus-filename", default="scopus_articles.csv", help="CSV filename for saving Scopus articles")
     parser.add_argument("--semantic-filename", default="semantic_scholar_articles.csv", help="CSV filename for saving Semantic Scholar articles")
-    
+    parser.add_argument('--pubmed-filename', type=str, default="pubmed_articles.csv", help="Output filename for PubMed articles (if CSV storage mode is used)")
+
     return parser.parse_args()
 
 

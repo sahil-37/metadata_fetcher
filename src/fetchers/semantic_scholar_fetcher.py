@@ -8,7 +8,7 @@ class SemanticScholarAPI:
     def __init__(self):
         self.base_url = "https://api.semanticscholar.org/graph/v1/paper/search/bulk"
         self.queries = {
-                'all': '(recombinant|heterologous|"protein engineering") + ("e. coli"|"Escherichia coli"|bacteria*|fermentation) + (protein|synth*|expres*|produc*|yiel*|solub*|activ*|clon*|purif*|vector|construc*|plasmid|stab*|codon)'
+                'all': '("Leukemia Inhibitory Factor") + ("e. coli"|"Escherichia coli"|bacteria*|fermentation) + (protein|synth*|expres*|produc*|yiel*|solub*|activ*|clon*|purif*|vector|construc*|plasmid|stab*|codon)'
         }
         self.fields = "paperId,title,year,abstract,authors,publicationTypes,s2FieldsOfStudy,citationCount,fieldsOfStudy,influentialCitationCount,isOpenAccess,openAccessPdf,externalIds,journal"
 

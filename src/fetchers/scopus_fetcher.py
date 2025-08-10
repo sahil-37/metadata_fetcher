@@ -15,7 +15,7 @@ class ScopusAPI:
         }
 
         self.queries = {
-            "all": '(TITLE-ABS-KEY(recombinant OR heterologous OR "protein engineering") AND TITLE-ABS-KEY("Escherichia coli" OR "e. coli" OR "e coli" OR "e.coli" OR fermentation) AND TITLE-ABS-KEY(express* OR produc* OR yield OR solub* OR activ* OR cloning OR purif* OR stab* OR protein OR synth* OR vector OR construct OR plasmid OR codon))'
+            "all": '(TITLE-ABS-KEY("Leukemia Inhibitory Factor") AND TITLE-ABS-KEY("Escherichia coli" OR "e. coli" OR "e coli" OR "e.coli" OR fermentation) AND TITLE-ABS-KEY(express* OR produc* OR yield OR solub* OR activ* OR cloning OR purif* OR stab* OR protein OR synth* OR vector OR construct OR plasmid OR codon))'
         }
 
         # Initialize MetaPubFetcher to fetch abstracts

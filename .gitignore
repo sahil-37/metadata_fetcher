@@ -1,2 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg-info/
+.eggs/
+*.pyc
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+env.bak/
+
+# Environment variables
 .env
+
+# Data files
 *.csv
+*.tsv
+*.json
+*.xlsx
+*.xls
+
+# Logs
+*.log
+
+# Jupyter
+.ipynb_checkpoints
+
+# Mac / OS
+.DS_Store
