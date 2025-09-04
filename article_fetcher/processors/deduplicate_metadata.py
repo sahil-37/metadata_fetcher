@@ -788,6 +788,52 @@ def run_deduplication_on_files(input_dir: str = "data/raw", output_dir: str = "d
     with open(output_path, 'w', encoding='utf-8') as f:
         json.dump(results, f, indent=2, ensure_ascii=False, default=str)
     
+    # Also generate CSV file automatically
+    csv_filename = f"deduplicated_articles_{timestamp}.csv"
+    csv_path = os.path.join(output_dir, csv_filename)
+    
+    # Convert unique articles to DataFrame for CSV export
+    df = pd.DataFrame(unique_articles)
+    
+    # Clean up complex fields that might not display well in CSV
+    def clean_field(value):
+        """Clean complex fields for CSV display"""
+        if isinstance(value, list):
+            if all(isinstance(item, str) for item in value):
+                return '; '.join(value)  # Join string lists
+            else:
+                return str(value)  # Convert complex lists to string
+        elif isinstance(value, dict):
+            return str(value)  # Convert dicts to string
+        elif pd.isna(value) or value is None:
+            return ''
+        else:
+            return value
+    
+    # Apply cleaning to all columns
+    for col in df.columns:
+        df[col] = df[col].apply(clean_field)
+    
+    # Reorder columns to put most important ones first
+    important_cols = [
+        'title', 'authors', 'abstract', 'journal', 'publication_year', 
+        'doi', 'pmid', 'citations', 'open_access', 'source', 'links',
+        'is_merged', 'merged_count', 'merge_type', 'original_sources'
+    ]
+    
+    # Get columns that exist in the dataframe
+    existing_cols = [col for col in important_cols if col in df.columns]
+    remaining_cols = [col for col in df.columns if col not in existing_cols]
+    
+    # Reorder columns
+    df = df[existing_cols + remaining_cols]
+    
+    # Save to CSV
+    df.to_csv(csv_path, index=False, encoding='utf-8')
+    
+    logger.info(f"✅ CSV export complete! Saved to: {csv_path}")
+    logger.info(f"📊 CSV contains {len(df)} articles with {len(df.columns)} columns")
+    
     # Also save conflicts separately if any
     conflicts = [a for a in unique_articles if a.get('merge_type') == 'stage2_conflict']
     if conflicts:
@@ -808,7 +854,16 @@ def run_deduplication_on_files(input_dir: str = "data/raw", output_dir: str = "d
     logger.info(f"⚠️ Conflicts: {deduplicator.merge_stats['conflicts_flagged']} flagged")
     logger.info(f"🔧 Fields: {deduplicator.merge_stats['fields_enriched']} enriched")
     
-    return output_path
+    # Return both file paths
+    return {
+        "json_file": output_path,
+        "csv_file": csv_path,
+        "summary": {
+            "original_count": len(all_articles),
+            "unique_count": len(unique_articles),
+            "duplicates_removed": len(all_articles) - len(unique_articles)
+        }
+    }
 
 # Example usage and testing
 if __name__ == "__main__":

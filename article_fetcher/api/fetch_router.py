@@ -374,26 +374,37 @@ async def run_deduplication():
         logger.info("Starting deduplication process...")
         
         # Run deduplication on CSV files in data/raw
-        output_file = run_deduplication_on_files(
+        result = run_deduplication_on_files(
             input_dir="data/raw",
             output_dir="data/processed"
         )
         
-        if output_file:
-            # Get filename only for response
-            filename = os.path.basename(output_file)
+        if result:
+            # Extract file information from the result dictionary
+            json_path = result["json_file"]
+            csv_path = result["csv_file"]
+            summary = result["summary"]
             
             return {
                 "status": "success",
-                "message": "Deduplication completed successfully",
-                "output_file": filename,
-                "full_path": output_file
+                "message": f"Deduplication completed successfully - {summary['duplicates_removed']} duplicates removed",
+                "files": {
+                    "json": {
+                        "filename": os.path.basename(json_path),
+                        "full_path": json_path
+                    },
+                    "csv": {
+                        "filename": os.path.basename(csv_path),
+                        "full_path": csv_path
+                    }
+                },
+                "summary": summary
             }
         else:
             return {
                 "status": "warning",
                 "message": "No articles found to deduplicate",
-                "output_file": None
+                "files": None
             }
             
     except Exception as e:
