@@ -1,9 +1,11 @@
 import time
 import os
-from fetchers.scopus_fetcher import ScopusAPI
-from fetchers.semantic_scholar_fetcher import SemanticScholarAPI
 from dotenv import load_dotenv
-from utils import parse_arguments, save_data  # Import save_data from utils
+
+# Use absolute imports from the article_fetcher package
+from article_fetcher.fetchers.scopus_fetcher import ScopusAPI
+from article_fetcher.fetchers.semantic_scholar_fetcher import SemanticScholarAPI
+from article_fetcher.core.utils import parse_arguments, save_data
 
 # Load environment variables from .env file
 load_dotenv()

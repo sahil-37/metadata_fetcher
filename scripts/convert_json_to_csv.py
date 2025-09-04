@@ -117,7 +117,8 @@ def find_latest_json_file(data_dir="data/processed"):
     json_files.sort(key=lambda x: os.path.getmtime(os.path.join(data_dir, x)), reverse=True)
     return os.path.join(data_dir, json_files[0])
 
-if __name__ == "__main__":
+def main():
+    """Main entry point for the CSV conversion script"""
     # Find the latest deduplicated JSON file
     latest_json = find_latest_json_file()
     
@@ -133,3 +134,6 @@ if __name__ == "__main__":
     else:
         logger.error("No deduplicated JSON files found in data/processed/")
         print("❌ No deduplicated JSON files found. Please run the deduplication process first.")
+
+if __name__ == "__main__":
+    main()
