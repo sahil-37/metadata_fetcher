@@ -3,3 +3,15 @@ pandas
 python-dotenv
 metapub
 pymongo
+streamlit
+sentence-transformers
+scikit-learn
+tqdm
+numpy
+fastapi
+uvicorn[standard]
+jinja2
+python-multipart
+aiofiles
+asyncio
+langdetect

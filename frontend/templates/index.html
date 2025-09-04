@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scientific Literature Fetcher</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .progress-container {
+            display: none;
+        }
+        .log-container {
+            max-height: 400px;
+            overflow-y: auto;
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 0.375rem;
+            padding: 1rem;
+            font-family: monospace;
+            font-size: 0.875rem;
+        }
+        .source-card {
+            transition: all 0.2s;
+        }
+        .source-card:hover {
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .source-available {
+            border-left: 4px solid #28a745;
+        }
+        .source-unavailable {
+            border-left: 4px solid #dc3545;
+        }
+        .query-example {
+            font-family: monospace;
+            background-color: #f8f9fa;
+            padding: 0.5rem;
+            border-radius: 0.25rem;
+            border-left: 3px solid #007bff;
+            margin: 0.5rem 0;
+        }
+        .spinner-border-sm {
+            width: 1rem;
+            height: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <!-- Header -->
+        <nav class="navbar navbar-dark bg-primary mb-4">
+            <div class="container-fluid">
+                <span class="navbar-brand mb-0 h1">
+                    <i class="fas fa-search me-2"></i>
+                    Scientific Literature Fetcher
+                </span>
+                <span class="navbar-text">
+                    Fetch from PubMed, Scopus & Semantic Scholar
+                </span>
+            </div>
+        </nav>
+
+        <div class="row">
+            <!-- Main Form -->
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-rocket me-2"></i>
+                            Start Literature Fetch
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="fetchForm">
+                            <!-- Query Mode Selection -->
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    <i class="fas fa-cog me-1"></i>
+                                    Query Mode
+                                </label>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-check form-check-reverse p-3 border rounded">
+                                            <input class="form-check-input" type="radio" name="queryMode" id="directMode" value="direct" checked>
+                                            <label class="form-check-label" for="directMode">
+                                                <strong>Direct Query Mode</strong><br>
+                                                <small class="text-muted">Enter exact search queries with Boolean operators</small>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-check form-check-reverse p-3 border rounded">
+                                            <input class="form-check-input" type="radio" name="queryMode" id="intelligentMode" value="intelligent">
+                                            <label class="form-check-label" for="intelligentMode">
+                                                <strong>🧠 Intelligent Query Mode</strong><br>
+                                                <small class="text-muted">Enter protein names - system builds sophisticated queries</small>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Queries Input -->
+                            <div class="mb-3">
+                                <label for="queries" class="form-label">
+                                    <i class="fas fa-search me-1"></i>
+                                    <span id="queryLabel">Search Queries (one per line)</span>
+                                </label>
+                                <textarea class="form-control" id="queries" rows="4" 
+                                    placeholder="Example:&#10;recombinant protein AND E. coli&#10;heterologous expression AND fermentation&#10;protein engineering AND bacteria" required></textarea>
+                                <div class="form-text" id="queryHelp">Enter one search query per line. Each query will be processed across all selected sources.</div>
+                            </div>
+
+                            <!-- Date Range -->
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="startDate" class="form-label">
+                                        <i class="fas fa-calendar-alt me-1"></i>
+                                        Start Date (optional)
+                                    </label>
+                                    <input type="text" class="form-control" id="startDate" 
+                                        placeholder="2020 or 2020-01" pattern="(\d{4})(-\d{2})?" 
+                                        title="Format: YYYY or YYYY-MM">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="endDate" class="form-label">
+                                        <i class="fas fa-calendar-alt me-1"></i>
+                                        End Date (optional)
+                                    </label>
+                                    <input type="text" class="form-control" id="endDate" 
+                                        placeholder="2024 or 2024-12" pattern="(\d{4})(-\d{2})?" 
+                                        title="Format: YYYY or YYYY-MM">
+                                </div>
+                            </div>
+
+                            <!-- Sources Selection -->
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    <i class="fas fa-database me-1"></i>
+                                    Select Sources
+                                </label>
+                                <div id="sourcesContainer">
+                                    <!-- Sources will be populated by JavaScript -->
+                                </div>
+                            </div>
+
+                            <!-- Submit Button -->
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
+                                    <i class="fas fa-play me-2"></i>
+                                    Start Fetch
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Progress Section -->
+                <div class="card mt-4 progress-container" id="progressContainer">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-tasks me-2"></i>
+                            Fetch Progress
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between">
+                                <span id="progressText">Initializing...</span>
+                                <span id="articleCount">0 articles</span>
+                            </div>
+                            <div class="progress mt-2">
+                                <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                                     id="progressBar" role="progressbar" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="row mb-3" id="sourceStats">
+                            <!-- Source statistics will be populated here -->
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Live Logs:</label>
+                            <div class="log-container" id="logContainer">
+                                <div id="logs"></div>
+                            </div>
+                        </div>
+
+                        <button type="button" class="btn btn-secondary" id="refreshBtn">
+                            <i class="fas fa-sync-alt me-1"></i>
+                            Refresh Status
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <div class="col-lg-4">
+                <!-- Source Status -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-info-circle me-2"></i>
+                            Source Status
+                        </h5>
+                    </div>
+                    <div class="card-body" id="sourceStatus">
+                        <div class="text-center">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="mt-2">Loading source information...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Help & Examples -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-question-circle me-2"></i>
+                            Help & Examples
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <h6>🧠 Intelligent Query Mode:</h6>
+                        <p class="small text-muted mb-2">Enter simple protein names or terms. The system automatically builds sophisticated protein expression queries using the pattern: <strong>(recombinant OR heterologous OR "protein engineering") AND (E. coli OR bacteria) AND (expression terms)</strong></p>
+                        <div class="alert alert-info py-2 small">
+                            <strong>Examples:</strong><br>
+                            • <code>insulin</code> → Comprehensive insulin expression query<br>
+                            • <code>growth hormone, EGF</code> → Multi-protein search<br>
+                            • <code>therapeutic antibodies</code> → Antibody production query
+                        </div>
+
+                        <h6>Direct Query Mode Examples:</h6>
+                        
+                        <div class="mb-3">
+                            <strong class="text-primary">PubMed (Biomedical):</strong>
+                            <div class="query-example">
+                                recombinant protein AND "E. coli"
+                            </div>
+                            <div class="query-example">
+                                "growth hormone"[Title/Abstract] AND bacteria
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <strong class="text-success">Semantic Scholar (General):</strong>
+                            <div class="query-example">
+                                recombinant protein "E. coli"
+                            </div>
+                            <div class="query-example">
+                                "machine learning" AND "protein folding"
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <strong class="text-warning">Scopus (Scientific):</strong>
+                            <div class="query-example">
+                                TITLE-ABS-KEY(recombinant AND protein)
+                            </div>
+                            <div class="query-example">
+                                "bioengineering" AND "fermentation"
+                            </div>
+                        </div>
+
+                        <h6 class="mt-3">Date Format:</h6>
+                        <ul class="small">
+                            <li><code>2023</code> - Entire year</li>
+                            <li><code>2023-06</code> - Specific month</li>
+                            <li>Leave empty for all dates</li>
+                        </ul>
+
+                        <h6 class="mt-3">Features:</h6>
+                        <ul class="small">
+                            <li>Automatic result chunking for large queries</li>
+                            <li>Real-time progress tracking</li>
+                            <li>Standardized output format</li>
+                            <li>Language filtering (English only)</li>
+                        </ul>
+
+                        <div class="mt-3">
+                            <button type="button" class="btn btn-outline-success btn-sm w-100" id="deduplicateBtn">
+                                <i class="fas fa-magic me-1"></i>
+                                Run Deduplication
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        let currentTaskId = null;
+        let statusInterval = null;
+
+        // Load source information on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadSourceInfo();
+            setupQueryModeHandlers();
+        });
+
+        // Setup query mode change handlers
+        function setupQueryModeHandlers() {
+            const directMode = document.getElementById('directMode');
+            const intelligentMode = document.getElementById('intelligentMode');
+            const queryLabel = document.getElementById('queryLabel');
+            const queryHelp = document.getElementById('queryHelp');
+            const queryTextarea = document.getElementById('queries');
+
+            function updateQueryUI() {
+                if (intelligentMode.checked) {
+                    queryLabel.textContent = 'Protein Names/Terms (one per line)';
+                    queryHelp.innerHTML = 'Enter protein names or terms. The system will automatically build sophisticated protein expression queries. Examples:<br><strong>insulin</strong><br><strong>growth hormone, EGF, IGF-1</strong><br><strong>therapeutic antibodies</strong>';
+                    queryTextarea.placeholder = 'Examples:\ninsulin\ngrowth hormone, EGF, IGF-1\ntherapeutic antibodies\nrecombinant enzymes';
+                } else {
+                    queryLabel.textContent = 'Search Queries (one per line)';
+                    queryHelp.textContent = 'Enter one search query per line. Each query will be processed across all selected sources.';
+                    queryTextarea.placeholder = 'Example:\nrecombinant protein AND E. coli\nheterologous expression AND fermentation\nprotein engineering AND bacteria';
+                }
+            }
+
+            directMode.addEventListener('change', updateQueryUI);
+            intelligentMode.addEventListener('change', updateQueryUI);
+        }
+
+        // Load available sources and their status
+        async function loadSourceInfo() {
+            try {
+                const response = await fetch('/api/v1/sources');
+                const data = await response.json();
+                
+                updateSourceStatus(data.sources);
+                updateSourceSelection(data.sources);
+            } catch (error) {
+                console.error('Error loading source info:', error);
+                document.getElementById('sourceStatus').innerHTML = 
+                    '<div class="alert alert-danger">Error loading source information</div>';
+            }
+        }
+
+        // Update source status display
+        function updateSourceStatus(sources) {
+            const container = document.getElementById('sourceStatus');
+            let html = '';
+
+            for (const [key, source] of Object.entries(sources)) {
+                const statusClass = source.available ? 'source-available text-success' : 'source-unavailable text-danger';
+                const statusIcon = source.available ? 'fas fa-check-circle' : 'fas fa-exclamation-circle';
+                const statusText = source.available ? 'Available' : 'Unavailable';
+
+                html += `
+                    <div class="source-card card mb-2 ${source.available ? 'source-available' : 'source-unavailable'}">
+                        <div class="card-body py-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <strong>${source.name}</strong>
+                                <span class="${statusClass}">
+                                    <i class="${statusIcon} me-1"></i>${statusText}
+                                </span>
+                            </div>
+                            <small class="text-muted">${source.description}</small>
+                            <div class="small mt-1">
+                                <strong>Rate:</strong> ${source.rate_limit} | 
+                                <strong>Max:</strong> ${source.max_results.toLocaleString()}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = html;
+        }
+
+        // Update source selection checkboxes
+        function updateSourceSelection(sources) {
+            const container = document.getElementById('sourcesContainer');
+            let html = '';
+
+            for (const [key, source] of Object.entries(sources)) {
+                const disabled = !source.available ? 'disabled' : '';
+                const checked = source.available ? 'checked' : '';
+
+                html += `
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" value="${key}" 
+                               id="source_${key}" ${checked} ${disabled}>
+                        <label class="form-check-label" for="source_${key}">
+                            ${source.name}
+                            ${!source.available ? '<span class="text-danger">(Unavailable)</span>' : ''}
+                        </label>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = html;
+        }
+
+        // Handle form submission
+        document.getElementById('fetchForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const queries = document.getElementById('queries').value.trim().split('\n').filter(q => q.trim());
+            const startDate = document.getElementById('startDate').value.trim() || null;
+            const endDate = document.getElementById('endDate').value.trim() || null;
+            const intelligentQuery = document.getElementById('intelligentMode').checked;
+            
+            const selectedSources = Array.from(document.querySelectorAll('#sourcesContainer input[type="checkbox"]:checked'))
+                .map(cb => cb.value);
+            
+            if (queries.length === 0 && !intelligentQuery) {
+                alert('Please enter at least one search query');
+                return;
+            }
+            
+            if (selectedSources.length === 0) {
+                alert('Please select at least one source');
+                return;
+            }
+            
+            const requestData = {
+                queries: queries,
+                sources: selectedSources,
+                start_date: startDate,
+                end_date: endDate,
+                intelligent_query: intelligentQuery
+            };
+            
+            try {
+                const response = await fetch('/api/v1/fetch', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestData)
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    currentTaskId = result.task_id;
+                    showProgress();
+                    startStatusPolling();
+                    
+                    // Disable form during processing
+                    document.getElementById('submitBtn').innerHTML = 
+                        '<i class="fas fa-spinner fa-spin me-2"></i>Processing...';
+                    document.getElementById('submitBtn').disabled = true;
+                } else {
+                    alert('Error: ' + result.detail);
+                }
+                
+            } catch (error) {
+                console.error('Error starting fetch:', error);
+                alert('Error starting fetch: ' + error.message);
+            }
+        });
+
+        // Show progress container
+        function showProgress() {
+            document.getElementById('progressContainer').style.display = 'block';
+            document.getElementById('progressContainer').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Start polling for task status
+        function startStatusPolling() {
+            if (statusInterval) {
+                clearInterval(statusInterval);
+            }
+            
+            statusInterval = setInterval(updateTaskStatus, 2000); // Poll every 2 seconds
+            updateTaskStatus(); // Initial update
+        }
+
+        // Stop polling
+        function stopStatusPolling() {
+            if (statusInterval) {
+                clearInterval(statusInterval);
+                statusInterval = null;
+            }
+        }
+
+        // Update task status
+        async function updateTaskStatus() {
+            if (!currentTaskId) return;
+            
+            try {
+                const response = await fetch(`/api/v1/fetch/status/${currentTaskId}`);
+                const status = await response.json();
+                
+                updateProgressDisplay(status);
+                
+                if (status.status === 'completed' || status.status === 'failed') {
+                    stopStatusPolling();
+                    
+                    // Re-enable form
+                    document.getElementById('submitBtn').innerHTML = 
+                        '<i class="fas fa-play me-2"></i>Start Fetch';
+                    document.getElementById('submitBtn').disabled = false;
+                }
+                
+            } catch (error) {
+                console.error('Error fetching task status:', error);
+            }
+        }
+
+        // Update progress display
+        function updateProgressDisplay(status) {
+            document.getElementById('progressText').textContent = status.progress;
+            document.getElementById('articleCount').textContent = `${status.total_articles.toLocaleString()} articles`;
+            
+            // Update source statistics
+            const sourceStats = document.getElementById('sourceStats');
+            let statsHtml = '';
+            
+            for (const [source, count] of Object.entries(status.results_by_source)) {
+                statsHtml += `
+                    <div class="col-md-4 mb-2">
+                        <div class="text-center">
+                            <div class="h5 mb-1">${count.toLocaleString()}</div>
+                            <div class="text-muted small">${source.replace('_', ' ')}</div>
+                        </div>
+                    </div>
+                `;
+            }
+            sourceStats.innerHTML = statsHtml;
+            
+            // Update logs
+            const logs = document.getElementById('logs');
+            logs.innerHTML = status.logs.map(log => `<div>${log}</div>`).join('');
+            
+            // Auto-scroll logs to bottom
+            const logContainer = document.getElementById('logContainer');
+            logContainer.scrollTop = logContainer.scrollHeight;
+            
+            // Update progress bar based on status
+            const progressBar = document.getElementById('progressBar');
+            if (status.status === 'completed') {
+                progressBar.style.width = '100%';
+                progressBar.className = 'progress-bar bg-success';
+            } else if (status.status === 'failed') {
+                progressBar.style.width = '100%';
+                progressBar.className = 'progress-bar bg-danger';
+            } else {
+                progressBar.style.width = '50%'; // Indeterminate progress
+            }
+        }
+
+        // Refresh button handler
+        document.getElementById('refreshBtn').addEventListener('click', function() {
+            if (currentTaskId) {
+                updateTaskStatus();
+            }
+        });
+
+        // Deduplication button handler
+        document.getElementById('deduplicateBtn').addEventListener('click', async function() {
+            const btn = this;
+            const originalText = btn.innerHTML;
+            
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Running...';
+            btn.disabled = true;
+            
+            try {
+                const response = await fetch('/api/v1/deduplicate', { method: 'POST' });
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    alert('Deduplication completed successfully!');
+                } else {
+                    alert('Deduplication failed: ' + result.message);
+                }
+                
+            } catch (error) {
+                console.error('Error running deduplication:', error);
+                alert('Error running deduplication: ' + error.message);
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
